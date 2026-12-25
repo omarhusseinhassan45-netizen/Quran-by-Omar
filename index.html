@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>القرآن الكريم</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#eef7f0;color:#0d2b1a;font:16px/1.6 system-ui,sans-serif;padding-bottom:90px}
+header{background:#065f2d;color:#fff;padding:16px;text-align:center;border-radius:0 0 20px 20px}
+main{max-width:560px;margin:auto;padding:10px}
+input,button{font:inherit;border:0;border-radius:10px;padding:11px;background:#fff;color:#0d2b1a;width:100%}
+.s,.v{display:block;margin-top:8px;text-align:right}
+.v{background:#fff;border-radius:10px;padding:14px}
+.ar{direction:rtl;text-align:right;font:28px/2.2 "Amiri Quran","Noto Naskh Arabic",serif}
+small{color:#56705f}
+audio{position:fixed;left:0;bottom:0;width:100%}
+</style></head><body>
+<header><h1>القرآن الكريم</h1><div id="h"></div></header>
+<main><div id="top"><input id="q" placeholder="ابحث عن سورة" aria-label="ابحث عن سورة"><button class="s" id="last" hidden></button></div>
+<button class="s" id="back" hidden>→ السور</button><div id="list"></div></main>
+<audio id="au" controls hidden></audio>
+<script>
+const $=i=>document.getElementById(i),A="https://api.alquran.cloud/v1/";
+let S=[],req=0;
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+async function get(path,key){
+const c=store.get(key);if(c){try{return JSON.parse(c)}catch(e){}}
+const r=await fetch(A+path);if(!r.ok)throw 0;const d=(await r.json()).data;store.set(key,JSON.stringify(d));return d}
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e}
+function fail(f){const b=el("button","s","تعذر التحميل. تحقق من الإنترنت ثم اضغط هنا.");b.onclick=f;$("list").replaceChildren(b)}
+function home(){req++;$("au").pause();$("au").hidden=$("back").hidden=true;$("top").hidden=false;$("h").textContent="";
+const n=+store.get("last");$("last").hidden=!(n&&S[n-1]);if(S[n-1]){$("last").textContent="متابعة: "+S[n-1].name;$("last").onclick=()=>open_(n)}show()}
+function show(){const q=$("q").value.trim();
+$("list").replaceChildren(...S.filter(s=>!q||String(s.number)==q||s.name.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g,"").replace(/ٱ|أ|إ/g,"ا").includes(q.replace(/أ|إ/g,"ا"))).map(s=>{const b=el("button","s",s.number+". "+s.name);b.onclick=()=>open_(s.number);return b}))}
+async function open_(n){const me=++req;$("top").hidden=true;$("back").hidden=false;$("h").textContent=S[n-1].name;$("list").replaceChildren(el("p","v","جار التحميل…"));scrollTo(0,0);
+try{const ar=await get("surah/"+n+"/quran-uthmani","a"+n);if(me!=req)return;
+$("list").replaceChildren(...ar.ayahs.map((a,i)=>{const d=el("div","v");d.append(el("small","",n+":"+a.numberInSurah),el("p","ar",a.text));return d}),el("p","v","القارئ: مشاري العفاسي · المصدر: AlQuran Cloud"));
+$("au").src="https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy/"+n+".mp3";$("au").hidden=false;store.set("last",n)}catch(e){if(me==req)fail(()=>open_(n))}}
+async function start(){try{S=await get("surah","list");home()}catch(e){fail(start)}}
+$("q").oninput=show;$("back").onclick=home;start();
+</script></body></html>￼Enter
