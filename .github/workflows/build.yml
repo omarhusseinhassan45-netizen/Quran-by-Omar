@@ -1,0 +1,78 @@
+name: Dhis APK
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Samee mashruuca Android
+        run: |
+          mkdir -p p/app/src/main/java/so/quran p/app/src/main/assets p/app/src/main/res/drawable
+          cp index.html p/app/src/main/assets/
+          cat > p/settings.gradle <<'X'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          include ':app'
+          X
+          cat > p/app/build.gradle <<'X'
+          plugins { id 'com.android.application' version '8.5.2' }
+          android {
+            namespace 'so.quran'
+            compileSdk 34
+            defaultConfig { applicationId 'so.quran'; minSdk 24; targetSdk 34; versionCode 1; versionName '1.0' }
+          }
+          X
+          cat > p/app/src/main/AndroidManifest.xml <<'X'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <uses-permission android:name="android.permission.INTERNET"/>
+            <application android:label="القرآن الكريم" android:icon="@drawable/ic" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+              <activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize">
+                <intent-filter>
+                  <action android:name="android.intent.action.MAIN"/>
+                  <category android:name="android.intent.category.LAUNCHER"/>
+                </intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          X
+          cat > p/app/src/main/res/drawable/ic.xml <<'X'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp" android:viewportWidth="34" android:viewportHeight="34">
+            <path android:fillColor="#0b7a3b" android:pathData="M0,0h34v34h-34z"/>
+            <path android:fillColor="#ffffff" android:pathData="M17,7l3,7h7l-6,5l2,8l-6,-4l-6,4l2,-8l-6,-5h7z"/>
+          </vector>
+          X
+          cat > p/app/src/main/java/so/quran/MainActivity.java <<'X'
+          package so.quran;
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.webkit.WebChromeClient;
+          import android.webkit.WebView;
+          public class MainActivity extends Activity {
+            @Override protected void onCreate(Bundle b) {
+              super.onCreate(b);
+              WebView w = new WebView(this);
+              w.getSettings().setJavaScriptEnabled(true);
+              w.getSettings().setDomStorageEnabled(true);
+              w.setWebChromeClient(new WebChromeClient());
+              w.loadUrl("file:///android_asset/index.html");
+              setContentView(w);
+            }
+          }
+          X
+      - run: gradle -p p assembleDebug
+      - run: |
+          find . -name '*.apk' -exec cp {} Quraan.apk \;
+          ls -l Quraan.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Quraan-APK
+          path: Quraan.apk
